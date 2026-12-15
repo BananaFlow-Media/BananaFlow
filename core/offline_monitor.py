@@ -84,7 +84,7 @@ class NetworkMonitor:
 
     @property
     def is_online(self) -> bool:
-        """True if the last probe succeeded (optimistic when unknown)."""
+        """True if the last probe succeeded (optimistic before the first check)."""
         return self._online is not False
 
     # ── Internal ──────────────────────────────────────────────────────────────
@@ -100,18 +100,18 @@ class NetworkMonitor:
             self._stop_event.wait(self._poll_interval)
 
     def _check(self) -> None:
-        reachable = probe_network()
-        if reachable == self._online:
+        reachable = probe_network(cancelled=self._stop_event.is_set)
+        if self._stop_event.is_set() or reachable == self._online:
             return   # no state change
 
         prev = self._online
         self._online = reachable
 
         if reachable:
-            logger.info("[NetworkMonitor] Network reachable.")
+            logger.info("[NetworkMonitor] Connectivity check passed.")
             if prev is False and self._on_online:
                 self._on_online()
         else:
-            logger.warning("[NetworkMonitor] Network unreachable.")
+            logger.warning("[NetworkMonitor] Internet access could not be verified.")
             if self._on_offline:
                 self._on_offline()

@@ -5,27 +5,23 @@ Responsibilities
 ----------------
 * Translate raw yt-dlp / network / OS exceptions into structured ErrorInfo
   objects with a clear severity, a short headline, and a full detail string.
-* Provide a connectivity probe so the UI can distinguish "no internet" from
-  "bad URL" or "private video".
+* Check HTTPS reachability separately during startup preflight.
 * Expose helper functions the GUI can call directly without importing
   exception types from yt-dlp or requests.
 
 Design decisions
 ----------------
 * Zero GUI imports – this module is UI-agnostic.
-* All classification is done via string matching on the exception message;
-  yt-dlp does not expose a rich exception hierarchy, so pattern matching is
-  the only reliable approach.
-* The `probe_connectivity` function checks a known-reliable HTTPS endpoint
-  with a short timeout to distinguish network failures from service errors.
+* Prefer typed request exceptions where available. Match yt-dlp's error
+  text when it wraps the underlying exception.
 """
 
 from __future__ import annotations
 
 import re
-import socket
 from typing import Callable, Optional
 
+from utils.network_probe import probe_network as probe_connectivity
 from utils.security import redact_data, redact_text
 
 from enum import Enum, auto
@@ -106,39 +102,6 @@ class ErrorInfo:
             ErrorSeverity.ERROR:    "error",
             ErrorSeverity.CRITICAL: "critical",
         }[self.severity]
-
-
-# ──────────────────────────────────────────────────────────────────────────────
-# Connectivity probe
-# ──────────────────────────────────────────────────────────────────────────────
-
-# Probe targets: try each in order; succeed on the first that responds.
-_PROBE_TARGETS = [
-    ("dns.google",       443),
-    ("8.8.8.8",          53),
-    ("one.one.one.one",  443),
-]
-
-
-def probe_connectivity(
-    timeout: float = 3.0,
-    cancelled: Callable[[], bool] | None = None,
-) -> bool:
-    """
-    Return True if at least one probe target is reachable.
-    Uses a raw TCP connection (no HTTP), so it works even when
-    requests / yt-dlp are not installed.
-    """
-    for host, port in _PROBE_TARGETS:
-        if cancelled is not None and cancelled():
-            return False
-        try:
-            sock = socket.create_connection((host, port), timeout=timeout)
-            sock.close()
-            return True
-        except OSError:
-            continue
-    return False
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -264,8 +227,8 @@ ERROR_TEXTS_EN: dict[str, str] = {
 
     "err_network_title": "Network error",
     "err_network_detail":
-        "A network error occurred while communicating with the server.\n\n"
-        "Check your internet connection and try again.",
+        "BananaFlow could not complete the connection to the server.\n\n"
+        "Try again in a moment.",
 
     "err_ssl_title": "SSL / Certificate error",
     "err_ssl_detail":
@@ -287,10 +250,10 @@ ERROR_TEXTS_EN: dict[str, str] = {
         "to the output folder. Choose a different folder in Settings.",
 
     # Ad-hoc (non-pattern-table) errors raised in classify_error
-    "err_no_internet_title": "No internet connection",
+    "err_no_internet_title": "Connection check failed",
     "err_no_internet_detail":
-        "Could not reach the internet.\n\n"
-        "Please check your network connection and try again.",
+        "BananaFlow could not verify internet access.\n\n"
+        "You can still try searching or downloading.",
 
     "err_connection_failed_title": "Connection failed",
     "err_connection_failed_detail":
@@ -558,12 +521,12 @@ def classify_error(
     # ── requests exceptions ───────────────────────────────────────────────────
     try:
         import requests.exceptions as _req_exc
-        if isinstance(exc, _req_exc.ConnectionError):
-            if not probe_connectivity():
-                return _make_error("err_no_internet", ErrorSeverity.ERROR, raw_msg)
-            return _make_error("err_connection_failed", ErrorSeverity.ERROR, raw_msg)
+        if isinstance(exc, _req_exc.SSLError):
+            return _make_error("err_ssl", ErrorSeverity.ERROR, raw_msg)
         if isinstance(exc, _req_exc.Timeout):
             return _make_error("err_timeout", ErrorSeverity.ERROR, raw_msg)
+        if isinstance(exc, _req_exc.ConnectionError):
+            return _make_error("err_connection_failed", ErrorSeverity.ERROR, raw_msg)
         if isinstance(exc, _req_exc.HTTPError):
             return _match_patterns(raw_msg, cookies_file=cookies_file, cookies_browser=cookies_browser)
     except ImportError:
@@ -757,8 +720,8 @@ PREFLIGHT_TEXTS_EN: dict[str, str] = {
         "Then restart BananaFlow."
     ),
     "preflight_no_internet": (
-        "⚠  No internet connection detected.\n\n"
-        "Fetching metadata and downloading will fail until the connection is restored."
+        "⚠  BananaFlow could not verify internet access.\n\n"
+        "You can still try searching or downloading."
     ),
     "preflight_output_dir_not_writable": (
         "⚠  The configured download folder is not writable:\n{detail}\n\n"
@@ -870,7 +833,7 @@ def run_preflight(
     )
     if should_cancel is not None and should_cancel():
         return None
-    details.append(f"Network         : {'OK' if network_ok else 'OFFLINE'}")
+    details.append(f"Network         : {'OK' if network_ok else 'UNVERIFIED'}")
     if not network_ok:
         warnings.append(PreflightWarning("preflight_no_internet"))
 

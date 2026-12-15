@@ -36,6 +36,8 @@ Lazy provider initialization stays inside the same background worker paths used 
 
 Network access, scraping, downloading, conversion, metadata scans and other long operations never run on the GUI thread. Workers communicate back through Qt signals; they do not mutate widgets from worker threads. Shutdown of disk-changing operations must be bounded and event-loop safe.
 
+Startup preflight and the background connection monitor share the same bounded HTTPS reachability check. If neither check host responds, the UI reports that access could not be verified and leaves search and download actions available. Request failures are classified from the original exception without running a separate connectivity check.
+
 Settings presents component, maintenance and full application update results
 together. Verified native tool overlays take effect during process startup.
 Same-version library maintenance uses the existing application replacement

@@ -46,7 +46,7 @@ from core.playlist_parser import (
     ParseResult, SourcePlatform, UrlKind, classify_url,
     is_malformed_url_attempt, looks_like_url,
 )
-from error_handler import classify_error, ErrorInfo, ErrorSeverity, probe_connectivity
+from error_handler import classify_error, ErrorInfo, ErrorSeverity
 
 # ── Controllers ────────────────────────────────────────────────────────────────
 from ui.controllers.fetch_controller    import FetchController
@@ -933,7 +933,7 @@ class AppWindow(FluentWindow):
 
     def _on_came_online(self) -> None:
         self._offline_banner.hide()
-        # A brief "connection restored" note is optional and must not stomp on
+        # A brief confirmation of the check must not stomp on
         # an operation that's still (or again) running.
         if self._status_bar.state == StatusState.IDLE:
             self._status_bar.show_temporary(t("status_online"), StatusKind.SUCCESS)

@@ -255,6 +255,8 @@ def test_previously_unmapped_sensitive_files_cannot_use_unrelated_markdown(monke
     cases = {
         "core/hls_downloader.py": "downloader/reliability",
         "core/match_errors.py": "downloader/reliability",
+        "core/offline_monitor.py": "downloader/reliability",
+        "utils/network_probe.py": "downloader/reliability",
         "utils/security.py": "authentication/privacy",
         "utils/paths.py": "persistence/config",
         "core/operation_manifest.py": "Tag Editor safety",

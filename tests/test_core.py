@@ -597,6 +597,25 @@ class TestErrorHandler:
         assert err.headline == "Download failed"
         assert "something weird" in err.detail
 
+    @pytest.mark.parametrize(("exception_type", "expected_key"), [
+        ("ConnectionError", "err_connection_failed"),
+        ("ConnectTimeout", "err_timeout"),
+        ("SSLError", "err_ssl"),
+    ])
+    def test_server_errors_do_not_depend_on_a_separate_probe(
+        self, monkeypatch, exception_type, expected_key,
+    ):
+        from requests import exceptions
+
+        def unexpected_probe():
+            pytest.fail("Classifying a request failure started a separate network probe")
+
+        monkeypatch.setattr("error_handler.probe_connectivity", unexpected_probe)
+        error = self.classify(getattr(exceptions, exception_type)("request failed"))
+
+        assert error.message_key == expected_key
+        assert error.raw == "request failed"
+
     def test_sign_in_pattern(self):
         err = self.classify(Exception("ERROR: Sign in to confirm your age"))
         assert "sign-in" in err.headline.lower() or "sign" in err.headline.lower()
@@ -1057,10 +1076,15 @@ class TestSearchCategoryBudget:
 
 class TestProbeConnectivity:
 
-    def test_probe_returns_bool(self):
+    def test_unreachable_probe_targets_remain_unverified(self, monkeypatch):
+        import httpx
         from error_handler import probe_connectivity
-        result = probe_connectivity(timeout=2.0)
-        assert isinstance(result, bool)
+
+        def fail(url, **kwargs):
+            raise httpx.ConnectError("probe host unreachable")
+
+        monkeypatch.setattr(httpx, "head", fail)
+        assert probe_connectivity(timeout=2.0) is False
 
     def test_check_ffmpeg_returns_bool(self):
         from error_handler import check_ffmpeg

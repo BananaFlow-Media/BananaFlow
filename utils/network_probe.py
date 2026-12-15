@@ -7,16 +7,26 @@ and can be reused by any other module that needs a connectivity check.
 
 from __future__ import annotations
 
-import httpx
+from collections.abc import Callable
 
-_PROBE_URL     = "https://dns.google"
-_PROBE_TIMEOUT = 4.0   # seconds
+_PROBE_URLS = ("https://dns.google", "https://one.one.one.one")
 
 
-def probe_network() -> bool:
-    """Return True if the internet is reachable, False otherwise."""
-    try:
-        resp = httpx.head(_PROBE_URL, timeout=_PROBE_TIMEOUT, follow_redirects=True)
-        return resp.status_code < 500
-    except Exception:
-        return False
+def probe_network(
+    timeout: float = 3.0,
+    cancelled: Callable[[], bool] | None = None,
+) -> bool:
+    """Return whether an HTTPS probe host responded. False means unverified."""
+    import httpx
+
+    for url in _PROBE_URLS:
+        if cancelled is not None and cancelled():
+            return False
+        try:
+            # Any HTTPS response confirms reachability, even an HTTP error.
+            # Fixed hosts and no redirects keep this probe independent of user URLs.
+            httpx.head(url, timeout=timeout, follow_redirects=False)
+        except (httpx.RequestError, ValueError):
+            continue
+        return True
+    return False
