@@ -16,6 +16,7 @@ The exact requests depend on selected features and configuration.
 
 | Service | When used | Data normally sent |
 |---|---|---|
+| Google Public DNS and Cloudflare's public resolver site | Startup and periodic HTTPS connectivity checks, with Cloudflare used if the Google check fails | A HEAD request to a fixed URL and normal connection metadata |
 | YouTube / YouTube Music | Search, metadata/extraction, downloads, channel/listing work, artist-category discovery, authenticated items when enabled | URLs/IDs, search terms, selected artist-category requests, request headers and configured YouTube session cookies only when required |
 | Spotify web pages | Resolving/importing Spotify track/album/playlist/artist metadata, including artist-category discovery and selected-category expansion, through the browser-backed scraper | Spotify URL/ID, selected public artist categories and normal browser request metadata |
 | User-configured Spotify search proxy | Spotify **search** in the Search panel | Search query, requested result limit and optional `X-App-Token` |

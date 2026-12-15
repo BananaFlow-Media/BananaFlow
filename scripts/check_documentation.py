@@ -141,7 +141,8 @@ IMPACT_RULES = (
             r"^core/match_errors\.py$",
             r"^core/retry_policy\.py$", r"^core/youtube_reliability\.py$",
             r"^core/(?:hls_downloader|universal_extractor)\.py$",
-            r"^utils/yt_dlp_opts\.py$",
+            r"^core/offline_monitor\.py$",
+            r"^utils/(?:network_probe|yt_dlp_opts)\.py$",
         ),
         review_required=(
             "docs/user-guide/user-manual.md", "docs/user-guide/user-guide-he.md",

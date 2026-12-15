@@ -119,13 +119,13 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "starting_downloads": "Starting {n} download{plural}…",
         "download_progress_count": "Downloading {current} / {total}…",
         "cancelling": "Cancelling…",
-        "status_offline": "No internet connection.",
-        "status_online": "Internet connection restored.",
+        "status_offline": "Internet access could not be verified.",
+        "status_online": "Connection check passed.",
         "status_batch_done": "All downloads finished.",
         "status_batch_cancelled": "Downloads cancelled.",
 
         # ── Offline banner ──────────────────────────────────────────────────────
-        "offline_banner_msg": "No internet connection — search and downloads are paused until it's restored.",
+        "offline_banner_msg": "Connection check failed. You can still try searching or downloading.",
         "offline_banner_close": "Dismiss",
 
         # ── Toasts / small notifications ────────────────────────────────────────
@@ -973,7 +973,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "meta_online_evidence_component": "{component} {score}%",
         "meta_online_evidence_unavailable": "not enough comparable evidence",
         "meta_online_no_results": "No results",
-        "meta_online_offline": "Offline. Check the connection and try again.",
+        "meta_online_offline": "Could not reach the metadata service. Try again in a moment.",
         "meta_online_rate_limited": "MusicBrainz is rate limited. Wait, then retry.",
         "meta_online_timeout": "The provider did not respond in time.",
         "meta_online_provider_unavailable": "The provider is temporarily unavailable.",
@@ -1662,13 +1662,13 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "starting_downloads": "מתחיל הורדה של {n} פריטים…",
         "download_progress_count": "מוריד {current} מתוך {total}…",
         "cancelling": "מבטל…",
-        "status_offline": "אין חיבור לאינטרנט.",
-        "status_online": "חיבור האינטרנט חזר.",
+        "status_offline": "לא ניתן היה לאמת את הגישה לאינטרנט.",
+        "status_online": "בדיקת החיבור הצליחה.",
         "status_batch_done": "כל ההורדות הסתיימו.",
         "status_batch_cancelled": "ההורדות בוטלו.",
 
         # ── Offline banner ──────────────────────────────────────────────────────
-        "offline_banner_msg": "אין חיבור לאינטרנט — חיפוש והורדות מושהים עד שהחיבור יחזור.",
+        "offline_banner_msg": "בדיקת החיבור נכשלה. עדיין אפשר לנסות לחפש או להוריד.",
         "offline_banner_close": "סגור",
 
         # ── Toasts / small notifications ────────────────────────────────────────
@@ -2026,8 +2026,8 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
             "לאחר מכן הפעל מחדש את BananaFlow."
         ),
         "preflight_no_internet": (
-            "⚠  לא זוהה חיבור לאינטרנט.\n\n"
-            "טעינת מידע והורדה ייכשלו עד לשחזור החיבור."
+            "⚠  לא ניתן היה לאמת את הגישה לאינטרנט.\n\n"
+            "עדיין אפשר לנסות לחפש או להוריד."
         ),
         "preflight_output_dir_not_writable": (
             "⚠  לא ניתן לכתוב לתיקיית ההורדות המוגדרת:\n{detail}\n\n"
@@ -2542,7 +2542,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "meta_online_evidence_component": "ראיה: {component} {score}%",
         "meta_online_evidence_unavailable": "אין די ראיות להשוואה",
         "meta_online_no_results": "לא נמצאו תוצאות",
-        "meta_online_offline": "אין חיבור לרשת. יש לבדוק את החיבור ולנסות שוב.",
+        "meta_online_offline": "לא ניתן להתחבר לשירות פרטי המדיה. אפשר לנסות שוב בעוד רגע.",
         "meta_online_rate_limited": "MusicBrainz מגביל כרגע את קצב הבקשות. יש להמתין ולנסות שוב.",
         "meta_online_timeout": "הספק לא השיב בזמן.",
         "meta_online_provider_unavailable": "הספק אינו זמין כרגע.",
@@ -3329,8 +3329,8 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         ),
         "err_network_title": "שגיאת רשת",
         "err_network_detail": (
-            "אירעה שגיאת רשת בתקשורת עם השרת.\n\n"
-            "בדוק את חיבור האינטרנט ונסה שוב."
+            "BananaFlow לא הצליחה להשלים את החיבור לשרת.\n\n"
+            "אפשר לנסות שוב בעוד רגע."
         ),
         "err_ssl_title": "שגיאת SSL / אישור אבטחה",
         "err_ssl_detail": (
@@ -3351,10 +3351,10 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
             "הדיסק מלא, או שאין לך הרשאת כתיבה לתיקיית הפלט. בחר תיקייה "
             "אחרת בהגדרות."
         ),
-        "err_no_internet_title": "אין חיבור לאינטרנט",
+        "err_no_internet_title": "בדיקת החיבור נכשלה",
         "err_no_internet_detail": (
-            "לא ניתן להגיע לאינטרנט.\n\n"
-            "בדוק את חיבור הרשת ונסה שוב."
+            "לא ניתן היה לאמת את הגישה לאינטרנט.\n\n"
+            "עדיין אפשר לנסות לחפש או להוריד."
         ),
         "err_connection_failed_title": "החיבור נכשל",
         "err_connection_failed_detail": (

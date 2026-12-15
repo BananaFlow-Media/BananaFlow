@@ -205,6 +205,10 @@ The packages' current signing limitations still apply. Windows or macOS may ask 
 
 ## 14. Common problems
 
+### Connection check failed or a service cannot be reached
+
+If BananaFlow cannot verify internet access, you can still try searching or downloading. If a request to a service fails, the error describes that connection and may include a timeout or a security certificate problem.
+
 ### YouTube fails suddenly
 
 Run YouTube Doctor and check whether a newer BananaFlow release exists.

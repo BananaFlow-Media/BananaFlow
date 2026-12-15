@@ -1,9 +1,8 @@
 """
 ui/components/offline_banner.py  –  Network offline notification banner
 ========================================================================
-A slim, dismissible top-of-window banner that appears when the
-OfflineMonitor detects network loss and disappears when connectivity
-is restored.
+A slim, dismissible top-of-window banner shown when the connectivity
+check cannot reach a probe host. A successful check clears the banner.
 
 Shown/hidden by AppWindow in response to OfflineMonitor signals:
     monitor.went_offline.connect(banner.show)
@@ -30,7 +29,7 @@ from ui.i18n import t
 class OfflineBanner(QFrame):
     """
     A 40-px high warning strip displayed above the main content area
-    when the app is offline.
+    when internet access could not be verified.
 
     Does not emit any signals – it is purely informational.
     """

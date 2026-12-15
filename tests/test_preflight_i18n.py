@@ -7,8 +7,8 @@ would see English text at every startup warning. Each warning is now a
 PreflightWarning(key, params); this file proves:
 
   * run_preflight() attaches the correct key/params for every failure.
-  * PreflightWarning.render() (English, used by the CLI/log fallback)
-    reproduces the original wording exactly — no behavior regression.
+  * PreflightWarning.render() supplies the canonical English text for
+    the CLI and logs.
   * ui.i18n.render_preflight_warnings() renders the same warnings in
     Hebrew when the active language is Hebrew.
   * Every PREFLIGHT_TEXTS_EN key has a real Hebrew translation (also
@@ -34,23 +34,37 @@ def _keys(warnings: list[PreflightWarning]) -> list[str]:
 class TestRunPreflightWarningKeys:
 
     def test_connectivity_probe_stops_between_targets_when_cancelled(self, monkeypatch):
-        import error_handler
+        import httpx
+        from error_handler import probe_connectivity
 
         attempts = []
-        cancelled = False
 
-        def fail_first_connection(address, timeout):
-            nonlocal cancelled
-            attempts.append((address, timeout))
-            cancelled = True
-            raise OSError("offline")
+        def fail_first_connection(url, **kwargs):
+            attempts.append(url)
+            raise httpx.ConnectError("probe host unreachable")
 
-        monkeypatch.setattr(error_handler.socket, "create_connection", fail_first_connection)
-        result = error_handler.probe_connectivity(
-            cancelled=lambda: cancelled,
-        )
+        monkeypatch.setattr(httpx, "head", fail_first_connection)
+        result = probe_connectivity(cancelled=lambda: bool(attempts))
         assert result is False
         assert len(attempts) == 1
+
+    def test_connectivity_probe_accepts_second_host_response(self, monkeypatch):
+        import httpx
+        from error_handler import probe_connectivity
+
+        attempts = []
+
+        def head(url, **kwargs):
+            attempts.append(url)
+            if len(attempts) == 1:
+                raise httpx.ConnectTimeout("probe host timed out")
+            return httpx.Response(503)
+
+        monkeypatch.setattr(httpx, "head", head)
+
+        assert probe_connectivity()
+        assert len(attempts) == 2
+        assert len({httpx.URL(url).host for url in attempts}) == 2
 
     def test_cancelled_preflight_does_not_start_playwright(self, monkeypatch):
         import error_handler
@@ -103,6 +117,7 @@ class TestRunPreflightWarningKeys:
         result = run_preflight()
         assert "preflight_no_internet" in _keys(result.warnings)
         assert not result.network_ok
+        assert "UNVERIFIED" in result.detail_text()
 
     def test_output_dir_not_writable_warning_carries_detail(self, monkeypatch):
         import error_handler
@@ -163,9 +178,7 @@ class TestRunPreflightWarningKeys:
 
 
 class TestPreflightWarningRender:
-    """PreflightWarning.render() (English) must reproduce the original
-    wording exactly, so the CLI and the log fallback in main.py are
-    unaffected by the key-based refactor."""
+    """Use the same English preflight messages in the CLI and logs."""
 
     def test_render_ffmpeg_missing(self):
         w = PreflightWarning("preflight_ffmpeg_missing")
@@ -192,10 +205,24 @@ class TestPreflightWarningRender:
         text = result.warning_text()
         assert "\n\n" in text
         assert "FFmpeg was not found" in text
-        assert "No internet connection" in text
+        assert "could not verify internet access" in text
 
 
 class TestHebrewRendering:
+
+    @pytest.mark.parametrize(("lang", "available_actions", "service"), [
+        ("en", "still try searching or downloading", "metadata service"),
+        ("he", "עדיין אפשר לנסות לחפש או להוריד", "שירות פרטי המדיה"),
+    ])
+    def test_connectivity_messages_describe_the_failed_check_or_service(
+        self, lang, available_actions, service,
+    ):
+        from ui.i18n import TRANSLATIONS
+
+        strings = TRANSLATIONS[lang]
+        assert available_actions in strings["preflight_no_internet"]
+        assert available_actions in strings["offline_banner_msg"]
+        assert service in strings["meta_online_offline"]
 
     def test_render_preflight_warnings_in_hebrew(self):
         from ui.i18n import render_preflight_warnings, set_language

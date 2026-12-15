@@ -180,7 +180,7 @@ class TestPoTokenCircuitBreaker:
         assert "stderr" not in calls[2][1]
         assert yt_dlp_opts.po_token_provider_circuit_open()
 
-    def test_bgutil_timeouts_open_circuit_and_bound_repeated_startup_work(self, monkeypatch):
+    def test_bgutil_timeouts_open_circuit_and_bound_repeated_startup_work(self, monkeypatch, caplog):
         """The packaged failure was TimeoutExpired, not a non-zero exit."""
         from yt_dlp.utils import Popen
 
@@ -193,12 +193,14 @@ class TestPoTokenCircuitBreaker:
         monkeypatch.setattr(Popen, "run", staticmethod(timeout_run))
         monkeypatch.setattr(yt_dlp_opts, "_bgutil_stderr_capture_installed", False)
         yt_dlp_opts.install_bgutil_stderr_capture()
+        caplog.set_level("DEBUG", logger=yt_dlp_opts.__name__)
 
         for _ in range(2):
             with pytest.raises(yt_dlp_opts.subprocess.TimeoutExpired):
                 Popen.run(["deno", "run", "generate_once.ts", "--version"])
 
         assert len(calls) == 2
+        assert "bgutil script version check timed out (limit: 15.0 seconds)" in caplog.text
         assert yt_dlp_opts.po_token_provider_metrics()["attempts"] == 2
         assert yt_dlp_opts.po_token_provider_circuit_open()
 
